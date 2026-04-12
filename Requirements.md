@@ -13,7 +13,7 @@ Below is a concise summary of the requirements for both technical and non-techni
 2.  **Order Management**  
     -   Place orders (product SKU and quantity).  
     -   Publish order events for other services.  
-    -   Uses an order service (Spring Boot WebFlux + Kafka producer).
+    -   Uses an order service (Spring Boot WebFlux + Kafka producer + R2DBC + H2 for persistence).
 
 3.  **Inventory Management**  
     -   React to new orders, reserve stock, and update inventory.  
@@ -43,7 +43,7 @@ Below is a concise summary of the requirements for both technical and non-techni
 **Key Points**
 - Independent services each handle their own logic.
 - Kafka topics facilitate asynchronous communication.
-- MongoDB is used for product data storage, and Couchbase for inventory data.
+- MongoDB is used for product data storage, Couchbase for inventory data, and H2 for order data.
 
 ---
 
@@ -55,6 +55,7 @@ flowchart LR
    G -->|Routes requests| C[Catalog Service]
    G -->|Routes requests| O[Order Service]
    G -->|Routes requests| I[Inventory Service]
+   O --> H2DB[H2 DB]
    K[Kafka] .-> O
    O .-> K
    K .-> I
@@ -69,7 +70,7 @@ flowchart LR
 - A single gateway handles all external traffic.
 - Catalog, Order, and Inventory services publish/consume events via Kafka.
 - Users do not see or know about internal service addresses.
-- Inventory Service uses Couchbase DB for persistence.
+- Inventory Service uses Couchbase DB and Order Service uses H2 DB for persistence.
 
 ---
 
@@ -87,7 +88,7 @@ flowchart TB
   end
 
   subgraph "Order Container"
-    OS[Order Service<br/>WebFlux + Kafka Producer]
+    OS[Order Service<br/>WebFlux + Kafka Producer + R2DBC + H2]
   end
 
   subgraph "Inventory Container"
@@ -98,6 +99,7 @@ flowchart TB
     KF[Kafka Topics]
     MDB[MongoDB Storage]
     CDB[Couchbase Storage]
+    H2S[H2 Storage]
     K8S[Kubernetes<br/>+ Argo CD / Kustomize]
   end
 
@@ -108,11 +110,12 @@ flowchart TB
   IS --> KF
   CS --> MDB
   IS --> CDB
+  OS --> H2S
 ```
 **Key Points**
 - Independent services each handle their own logic.
 - Kafka topics facilitate asynchronous communication.
-- MongoDB is used for product data storage, and Couchbase for inventory data.
+- MongoDB is used for product data storage, Couchbase for inventory data, and H2 for order data.
 
 ---
 
@@ -125,6 +128,7 @@ sequenceDiagram
   participant OS as Order Service
   participant KF as Kafka
   participant IS as Inventory Service
+  participant H2 as H2 DB
 
   U->>GW: Place an order request
   GW->>OS: Order details (Order Placement)
@@ -134,12 +138,12 @@ sequenceDiagram
   alt Stock available
     IS->>KF: Publish "Inventory Reserved" event
     KF->>OS: "Inventory Reserved" event (Consume)
-    OS->>OS: Update order status to "Reserved"
+    OS->>H2: Update order status to "Reserved"
     OS-->>U: Order status update (e.g., "Processing")
   else Out of stock
     IS->>KF: Publish "Inventory Out of Stock" event
     KF->>OS: "Inventory Out of Stock" event (Consume)
-    OS->>OS: Update order status to "Failed" / "Canceled"
+    OS->>H2: Update order status to "Failed" / "Canceled"
     OS-->>U: Order status update (e.g., "Out of Stock - Order Failed")
   end
 ```
@@ -149,7 +153,7 @@ sequenceDiagram
 2.  Order Service publishes the event to Kafka.
 3.  Inventory Service reacts, checks stock in Couchbase DB, and attempts reservation.
 4.  Based on stock availability, Inventory Service publishes either an "Inventory Reserved" or "Inventory Out of Stock" event to Kafka.
-5.  Order Service consumes this event and updates the order status accordingly.
+5.  Order Service consumes this event and updates the order status in H2 accordingly.
 6.  An acknowledgment of the final order status is sent back to the user.
 
 ---
