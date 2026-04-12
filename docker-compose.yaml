@@ -47,6 +47,11 @@ services:
         couchbase-cli bucket-create -c couchbase:8091 --username Administrator --password password --bucket inventory-bucket --bucket-type couchbase --bucket-ramsize 128
         echo "Couchbase setup complete."
 
+  zipkin:
+    image: openzipkin/zipkin
+    ports:
+      - "9411:9411"
+
   catalog:
     build: ./catalog-service
     depends_on:
