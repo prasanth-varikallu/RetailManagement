@@ -1,0 +1,15 @@
+[submodule "catalog-service"]
+	path = catalog-service
+	url = https://github.com/prasanth-varikallu/catalog-service.git
+[submodule "inventory-service"]
+	path = inventory-service
+	url = https://github.com/prasanth-varikallu/inventory-service.git
+[submodule "order-service"]
+	path = order-service
+	url = https://github.com/prasanth-varikallu/order-service.git
+[submodule "gateway"]
+	path = gateway
+	url = https://github.com/prasanth-varikallu/gateway.git
+[submodule "demo-gitops"]
+	path = demo-gitops
+	url = https://github.com/prasanth-varikallu/demo-gitops
