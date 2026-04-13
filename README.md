@@ -99,6 +99,18 @@ flowchart TB
 - **Data Storage**: MongoDB (Catalog), Couchbase (Inventory), and H2/R2DBC (Order).
 - **Communication**: Kafka for event-driven coordination.
 
+### Service Persistence & Kafka Integration
+
+| Service | API | Persistence | Data Model | Consistency | Kafka Integration |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **Catalog** | **GraphQL** | **MongoDB** | Document Store | **Eventual** (Stock) | `products.v1` (P): `ProductCreated`<br/>`inventory.v1` (C): `StockUpdated` |
+| **Order** | **REST** | **H2 / R2DBC** | Relational | **Strong** (ACID) | `orders.v1` (P): `OrderCreated`<br/>`inventory.v1` (C): `OutcomeStatus` |
+| **Inventory** | **REST** | **Couchbase** | Key-Value / Doc | **Atomic** (Stock) | `inventory.v1` (P): `StockUpdates`<br/>`orders.v1` (C), `products.v1` (C) |
+
+*(P) = Producer, (C) = Consumer*
+
+**Note on Kafka Architecture**: Each service uses a dedicated Kafka Consumer Group (`catalog-group`, `orders`, or `inventory`) and standard **JSON serialization** to ensure interoperability and independent horizontal scaling.
+
 ### Sequence Diagrams
 
 #### Order Placement (Asynchronous Flow)
